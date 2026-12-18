@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>ENSANO ONLINE – Alyndor – V19.2 – Originalmodell-Fix</title>
+<title>ENSANO ONLINE – Alyndor – V19.3 – 3D-Modellkorrektur</title>
 <style>
 #start [hidden]{display:none!important} #profileForm button{margin:4px 2px} #start article{border-color:#d7b76b;box-shadow:0 12px 50px #0008} 
 *{box-sizing:border-box}
@@ -5114,8 +5114,8 @@ const failures191=new Map();
 async function original191(key,folder){const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');const loader=new GLTFLoader();let error;for(const path of ['./'+folder+'/'+key+'.glb','./'+key+'.glb']){try{return await loader.loadAsync(path);}catch(e){error=e;}}throw error;}
 async function load186(key){busy186=true;visual186.set(key,null);try{const a=await original191(key,'models186');const root=a.scene;root.updateMatrixWorld(true);const box=new T.Box3().setFromObject(root),size=box.getSize(new T.Vector3()),c=box.getCenter(new T.Vector3());if(!Number.isFinite(size.y)||size.y<.00001)throw Error('Modellgröße');const offset=new T.Group();offset.add(root);offset.position.set(-c.x,-box.min.y,-c.z);const group=new T.Group();group.add(offset);group.scale.setScalar(1/size.y);group.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});visual186.set(key,group);failures191.delete(key);}catch(e){failures191.set(key,performance.now()+30000);console.warn('Originalmodell nicht verfügbar',key,e);}finally{busy186=false;}}
 function attach186(g,key,h){const old=attached186.get(g);if(old&&old.key===key)return;if(old)g.remove(old.model);const template=visual186.get(key);if(!template)return;const model=new T.Group();model.add(template.clone(true));model.scale.setScalar(h);model.visible=false;g.add(model);attached186.set(g,{key,model});}
-const tick186=magicTick77;magicTick77=function(now,dt,p){tick186(now,dt,p);if(!started||room95||now-last186<350)return;last186=now;const candidates=[];for(const n of bookNPC113){if(n.ch?.g&&Math.hypot(n.x-p.x,n.z-p.z)<65)candidates.push([n.ch.g,npcKey186(n),1.85]);}for(const b of mythicBeasts){if(b.hp<=0||b.g.position.distanceTo(p)>90)continue;const a=beastKey186(b);if(a)candidates.push([b.g,...a]);}if(mountModel?.g&&mountState.chosen==='horse')candidates.push([mountModel.g,'arabian-horse',1.35]);candidates.sort((a,b)=>a[0].position.distanceToSquared(p)-b[0].position.distanceToSquared(p));for(const [g,key,h] of candidates){if(visual186.get(key))attach186(g,key,h);else if(!busy186&&(!visual186.has(key)||(failures191.has(key)&&now>=failures191.get(key))))load186(key);}};
-const render186=renderer.render;renderer.render=function(sc,cam){if(sc!==scene||!started||room95)return render186.call(this,sc,cam);const changed=[];const groups=[...bookNPC113.map(n=>n.ch?.g),...mythicBeasts.map(b=>b.g),mountModel?.g];for(const g of groups){if(!g?.visible)continue;const a=attached186.get(g);if(!a)continue;for(const o of g.children){changed.push([o,o.visible]);o.visible=o===a.model;}a.model.rotation.z=Math.sin(performance.now()*.004)*.018;}try{return render186.call(this,sc,cam);}finally{for(const [o,v] of changed)o.visible=v;}};
+const tick186=magicTick77;magicTick77=function(now,dt,p){tick186(now,dt,p);if(!started||room95||now-last186<350)return;last186=now;const candidates=[];for(const c of citizens74){if(c.q.g.visible&&Math.hypot(c.q.x-p.x,c.q.z-p.z)<65)candidates.push([c.n,c.j===0?'armored-knight':c.j===2?'viking':'medieval-villager',1.65]);}for(const w of walkers127){if(w.g.visible&&w.g.position.distanceTo(p)<65)candidates.push([w.g,w.i===0?'armored-knight':w.i===2?'wizard':'medieval-villager',1.7]);}for(const [ch,key] of [[merchant,'medieval-villager'],[trainer,'viking'],...friends.map(ch=>[ch,'medieval-villager']),...sideQuests.map(q=>[q.npc,'medieval-villager'])]){if(ch?.g&&ch.g.position.distanceTo(p)<65)candidates.push([ch.g,key,1.8]);}for(const n of bookNPC113){if(n.ch?.g&&Math.hypot(n.x-p.x,n.z-p.z)<65)candidates.push([n.ch.g,npcKey186(n),1.85]);}for(const b of mythicBeasts){if(b.hp<=0||b.g.position.distanceTo(p)>90)continue;const a=beastKey186(b);if(a)candidates.push([b.g,...a]);}if(mountModel?.g&&mountState.chosen==='horse')candidates.push([mountModel.g,'arabian-horse',1.35]);candidates.sort((a,b)=>a[0].getWorldPosition(new T.Vector3()).distanceToSquared(p)-b[0].getWorldPosition(new T.Vector3()).distanceToSquared(p));for(const [g,key,h] of candidates){if(visual186.get(key))attach186(g,key,h);else if(!busy186&&(!visual186.has(key)||(failures191.has(key)&&now>=failures191.get(key))))load186(key);}};
+const render186=renderer.render;renderer.render=function(sc,cam){if(sc!==scene||!started||room95)return render186.call(this,sc,cam);const changed=[];const groups=[...bookNPC113.map(n=>n.ch?.g),...citizens74.map(c=>c.n),...walkers127.map(w=>w.g),merchant.g,trainer.g,...friends.map(c=>c.g),...sideQuests.map(q=>q.npc?.g),...mythicBeasts.map(b=>b.g),mountModel?.g];for(const g of groups){if(!g?.visible)continue;const a=attached186.get(g);if(!a)continue;for(const o of g.children){changed.push([o,o.visible]);o.visible=o===a.model;}a.model.rotation.z=Math.sin(performance.now()*.004)*.018;}try{return render186.call(this,sc,cam);}finally{for(const [o,v] of changed)o.visible=v;}};
 
 // V18.7: adjustable procedural facial geometry, saved with appearance.
 const fields187=[['jaw','Kieferbreite'],['nose','Nasengröße'],['chin','Kinn'],['cheek','Wangen'],['eyeGap','Augenabstand'],['eyeSize','Augengröße'],['mouth','Mundbreite']];
@@ -5131,7 +5131,7 @@ const preview187=globalThis.applyPreviewAppearance;globalThis.applyPreviewAppear
 // Disable experimental mesh skinning while editing; use stable animated figures.
 // V18.8: original unskinned player models, shared by preview and world.
 const player188=new Map();
-function request188(key){if(player188.has(key))return;player188.set(key,null);(async()=>{try{const a=await original191(key,'models188');const root=a.scene;root.updateMatrixWorld(true);const box=new T.Box3().setFromObject(root),size=box.getSize(new T.Vector3()),c=box.getCenter(new T.Vector3());if(!Number.isFinite(size.y)||size.y<.00001)throw Error('Modellgröße');const offset=new T.Group();offset.add(root);offset.position.set(-c.x,-box.min.y,-c.z);const model=new T.Group();model.add(offset);model.scale.setScalar((key==='werewolf'?2.15:1.95)/size.y);model.visible=false;hero.g.add(model);player188.set(key,model);}catch(e){console.warn('Originalmodell nicht verfügbar',key,e);setTimeout(()=>player188.delete(key),30000);}})();}
+function request188(key){if(player188.has(key))return;player188.set(key,null);(async()=>{try{const a=await original191(key,'models188');const root=a.scene;root.updateMatrixWorld(true);const box=new T.Box3().setFromObject(root),size=box.getSize(new T.Vector3()),c=box.getCenter(new T.Vector3());if(!Number.isFinite(size.y)||size.y<.00001)throw Error('Modellgröße');const offset=new T.Group();offset.add(root);offset.position.set(-c.x,-box.min.y,-c.z);const model=new T.Group();model.add(offset);model.scale.setScalar((key==='werewolf'?2.15:1.95)/size.y);model.visible=false;hero.g.add(model);player188.set(key,model);failures191.delete(key);}catch(e){console.warn('Originalmodell nicht verfügbar',key,e);failures191.set(key,performance.now()+30000);setTimeout(()=>player188.delete(key),30000);}})();}
 renderPlayer184=function(render,ctx,sc,cam){const preview=sc===previewScene;const active=preview||(sc===scene&&started&&!room95);const key=active?(night104()?(form104==='vampire'||preview?'vampire':null):isWolf97()?'werewolf':null):null;if(key)request188(key);const model=key&&player188.get(key);if(!model)return render.call(ctx,sc,cam);const old=hero.g.children.map(o=>[o,o.visible]);for(const [o] of old)o.visible=o===model;try{return render.call(ctx,sc,cam);}finally{for(const [o,v] of old)o.visible=v;}};
 note187.textContent='Gesichtsregler gelten für Standardfiguren. Werwolf und Vampir nutzen unverformte Originalmodelle; ihre Gesichter sind noch nicht editierbar.';
 
@@ -5153,6 +5153,27 @@ const chunkOld192=chunk145;chunk145=function(x,z){const g=chunkOld192(x,z);repla
 // Scenic assets stay outside the existing playable routes; no false terrain collision.
 const landscape192=[['mountain_road',-260,-180,110],['mountain_road_2',-280,180,110],['mountainous_desert',-520,80,150],['sea_keep_lonely_watcher',250,180,65]];
 let loading192=false;const tickOld192=tickSettlements74;tickSettlements74=function(now){tickOld192(now);if(dungeonActive||room95)return;const p=hero.g.position;for(const a of landscape192){const [key,x,z,width]=a,d=Math.hypot(p.x-x,p.z-z);if(a[4]){a[4].visible=d<230;continue;}if(loading192||d>200||now<(a[5]||0))continue;loading192=true;(async()=>{try{const gl=await original191(key,'landscape192'),root=gl.scene;root.traverse(o=>{if(o.isCamera||o.isLight||/^Sky|^Sea$/.test(o.name))o.visible=false;});root.updateMatrixWorld(true);const box=new T.Box3();root.traverse(o=>{if(o.isMesh&&o.visible&&!/^Sky|^Sea_/.test(o.name))box.expandByObject(o);});const size=box.getSize(new T.Vector3()),c=box.getCenter(new T.Vector3()),scale=width/Math.max(size.x,size.z);if(!Number.isFinite(scale)||scale<=0)throw Error('Landschaftsgröße');const g=new T.Group();g.add(root);root.position.add(new T.Vector3(-c.x,-box.min.y,-c.z));g.scale.setScalar(scale);g.position.set(x,0,z);scene.add(g);a[4]=g;solids.push([x,z,width*.72]);}catch(e){a[5]=performance.now()+60000;console.warn(key,e);}finally{loading192=false;}})();break;}};
+
+
+// V19.3: dedicated preview model, independent of hero visibility and race geometry.
+const previewOriginal193=new T.Group();previewScene.add(previewOriginal193);
+let previewKey193=null,previewCopy193=null;
+const previewRender193=previewRenderer?.render;
+if(previewRenderer)previewRenderer.render=function(sc,cam){
+ if(sc!==previewScene)return previewRender193.call(this,sc,cam);
+ const key=currentRace()[0]==='troll'?'vampire':isWolf97()?'werewolf':null;
+ if(key)request188(key);
+ const source=key&&player188.get(key);
+ if(!source){previewOriginal193.visible=false;return previewRender193.call(this,sc,cam);}
+ if(previewKey193!==key){previewOriginal193.clear();previewCopy193=source.clone(true);previewCopy193.visible=true;previewOriginal193.add(previewCopy193);previewKey193=key;}
+ previewOriginal193.visible=true;previewOriginal193.rotation.y=previewAngle;
+ const visible=hero.g.visible;hero.g.visible=false;
+ const cameraPos=cam.position.clone(),cameraRot=cam.quaternion.clone();
+ cam.position.set(0,faceZoom?1.8:1.15,faceZoom?1.5:4.8);cam.lookAt(0,faceZoom?1.75:1.1,0);
+ try{return previewRender193.call(this,sc,cam);}finally{hero.g.visible=visible;previewOriginal193.visible=false;cam.position.copy(cameraPos);cam.quaternion.copy(cameraRot);}
+};
+// Load both player assets ahead of selection; keep error details available.
+request188('vampire');request188('werewolf');
 
 </script>
 </body>
