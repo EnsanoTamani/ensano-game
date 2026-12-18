@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>ENSANO ONLINE – Alyndor – V18.6 – Stadtleben und NPCs</title>
+<title>ENSANO ONLINE – Alyndor – V18.8 – Originale Heldenmodelle</title>
 <style>
 #start [hidden]{display:none!important} #profileForm button{margin:4px 2px} #start article{border-color:#d7b76b;box-shadow:0 12px 50px #0008} 
 *{box-sizing:border-box}
@@ -5076,7 +5076,7 @@ async function loadPlayer184(key){
  g.setAttribute('skinIndex',new T.BufferAttribute(ids,4));g.setAttribute('skinWeight',new T.BufferAttribute(weights,4));
  const mat=new T.MeshStandardMaterial({map:tex,color:key==='wizard'?0xb9a0b0:0xffffff,roughness:.88,side:T.DoubleSide});const m=new T.SkinnedMesh(g,mat);m.add(bones[0]);m.updateMatrixWorld(true);m.bind(new T.Skeleton(bones));m.frustumCulled=false;m.visible=false;hero.g.add(m);player184.set(key,{m,bones});
 }
-for(const key of ['werewolf','wizard'])loadPlayer184(key).catch(e=>console.warn('V18.4.1: Standardfigur bleibt aktiv',key,e));
+// Experimental skinning disabled.
 function renderPlayer184(render,ctx,sc,cam){const preview=sc===previewScene;const active=(preview||started)&&(!night104()||form104==='vampire');const key=night104()?'wizard':isWolf97()?'werewolf':null;const a=active&&key?player184.get(key):null;if(!a)return render.call(ctx,sc,cam);
  const {m,bones}=a,old=[];for(const o of hero.g.children){if(o===m)continue;old.push([o,o.visible]);o.visible=false;}m.visible=true;
  bones[0].rotation.set(0,0,0);bones[1].rotation.copy(hero.body.rotation);bones[2].rotation.copy(hero.head.rotation);for(let i=0;i<2;i++){const j=3+i*4;bones[j].rotation.set(T.MathUtils.clamp(hero.arms[i].rotation.x,-.8,.8),0,0);bones[j+1].rotation.set(T.MathUtils.clamp(hero.elbows[i].rotation.x,-.65,.65),0,0);bones[j+2].rotation.set(T.MathUtils.clamp(hero.legs[i].rotation.x,-.55,.55),0,0);bones[j+3].rotation.set(T.MathUtils.clamp(hero.knees[i].rotation.x,-.5,.5),0,0);}if(preview)for(const b of bones)b.rotation.set(0,0,0);
@@ -5125,7 +5125,12 @@ const state187=appearanceState;appearanceState=function(){return {...state187(),
 const saved187=applySavedAppearance;applySavedAppearance=function(a){for(const [k] of fields187)controls187[k].value=Number(a?.appearance?.faceEdit?.[k])||0;saved187(a);};
 const preview187=globalThis.applyPreviewAppearance;globalThis.applyPreviewAppearance=function(){preview187();faceEdit187(hero,appearanceState().faceEdit);};
 // Disable experimental mesh skinning while editing; use stable animated figures.
-renderPlayer184=function(render,ctx,sc,cam){return render.call(ctx,sc,cam);};
+// V18.8: original unskinned player models, shared by preview and world.
+const player188=new Map();
+function request188(key){if(player188.has(key))return;player188.set(key,null);(async()=>{try{const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');const a=await new GLTFLoader().loadAsync('./models188/'+key+'.glb');const root=a.scene;root.updateMatrixWorld(true);const box=new T.Box3().setFromObject(root),size=box.getSize(new T.Vector3()),c=box.getCenter(new T.Vector3());if(!Number.isFinite(size.y)||size.y<.00001)throw Error('Modellgröße');const offset=new T.Group();offset.add(root);offset.position.set(-c.x,-box.min.y,-c.z);const model=new T.Group();model.add(offset);model.scale.setScalar((key==='werewolf'?2.15:1.95)/size.y);model.visible=false;hero.g.add(model);player188.set(key,model);}catch(e){console.warn('Originalmodell nicht verfügbar',key,e);}})();}
+renderPlayer184=function(render,ctx,sc,cam){const preview=sc===previewScene;const active=preview||(sc===scene&&started&&!room95);const key=active?(night104()?(form104==='vampire'||preview?'vampire':null):isWolf97()?'werewolf':null):null;if(key)request188(key);const model=key&&player188.get(key);if(!model)return render.call(ctx,sc,cam);const old=hero.g.children.map(o=>[o,o.visible]);for(const [o] of old)o.visible=o===model;try{return render.call(ctx,sc,cam);}finally{for(const [o,v] of old)o.visible=v;}};
+note187.textContent='Gesichtsregler gelten für Standardfiguren. Werwolf und Vampir nutzen unverformte Originalmodelle; ihre Gesichter sind noch nicht editierbar.';
+
 globalThis.applyPreviewAppearance();
 </script>
 </body>
