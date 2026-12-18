@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>ENSANO ONLINE – Alyndor – V19.4 – 3D-Modellkorrektur</title>
+<title>ENSANO ONLINE – Alyndor – V19.5 – Medusa und Drachen</title>
 <style>
 #start [hidden]{display:none!important} #profileForm button{margin:4px 2px} #start article{border-color:#d7b76b;box-shadow:0 12px 50px #0008} 
 *{box-sizing:border-box}
@@ -5135,7 +5135,7 @@ function request188(key){if(player188.has(key))return;player188.set(key,null);(a
 renderPlayer184=function(render,ctx,sc,cam){const preview=sc===previewScene;const active=preview||(sc===scene&&started&&!room95);const key=active?(night104()?(form104==='vampire'||preview?'vampire':null):isWolf97()?'werewolf':null):null;if(key)request188(key);const model=key&&player188.get(key);if(!model)return render.call(ctx,sc,cam);const old=hero.g.children.map(o=>[o,o.visible]);for(const [o] of old)o.visible=o===model;try{return render.call(ctx,sc,cam);}finally{for(const [o,v] of old)o.visible=v;}};
 note187.textContent='Gesichtsregler gelten für Standardfiguren. Werwolf und Vampir nutzen unverformte Originalmodelle; ihre Gesichter sind noch nicht editierbar.';
 
-const status191=document.createElement('details');status191.style.cssText='position:fixed;top:8px;right:8px;z-index:9000;background:#171c28e8;color:white;padding:5px 9px;border-radius:6px;font-size:12px;max-width:260px';status191.innerHTML='<summary>3D-Modellstatus</summary><div></div>';document.body.append(status191);setInterval(()=>{if(!status191.open)return;const keys=[...visual186.keys(),...player188.keys()];status191.lastElementChild.textContent=keys.length?keys.map(k=>k+': '+(visual186.get(k)||player188.get(k)?'Original geladen':failures191.has(k)?'Datei/Ladefehler – neuer Versuch':'Lädt / wartet')).join(' · '):'Noch keine Modelle angefordert.';},1000);
+const status191=document.createElement('details');status191.style.cssText='position:fixed;top:8px;right:8px;z-index:9000;background:#171c28e8;color:white;padding:5px 9px;border-radius:6px;font-size:12px;max-width:260px';status191.innerHTML='<summary>3D-Modellstatus</summary><div></div>';document.body.append(status191);setInterval(()=>{if(!status191.open)return;const keys=[...visual186.keys(),...player188.keys()];status191.children[1].textContent=keys.length?keys.map(k=>k+': '+(visual186.get(k)||player188.get(k)?'Original geladen':failures191.has(k)?'Datei/Ladefehler – neuer Versuch':'Lädt / wartet')).join(' · '):'Noch keine Modelle angefordert.';},1000);
 globalThis.applyPreviewAppearance();
 
 // V19.2: imported vegetation, scenic terrain landmarks and village wildlife exclusion.
@@ -5188,6 +5188,15 @@ const modePlayer194=renderPlayer184;renderPlayer184=function(render,ctx,sc,cam){
 note187.textContent='Bewegliche Figuren unterstützen Gesichtsregler und Kampfanimationen. Originalmodelle sind optional und noch starr.';
 // Imported buildings: preserve settlement-specific architecture for other peoples.
 (async()=>{for(const [key,races] of [['tavern-building',['human','grikaner']],['fantasy-mushroom-house',['fairy','gnome']]]){try{const a=await original191(key,'buildings194');const root=a.scene;root.updateMatrixWorld(true);const b=new T.Box3().setFromObject(root),size=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3());if(!Number.isFinite(size.x+size.y+size.z)||Math.min(size.x,size.y,size.z)<.00001)throw Error('Gebäudegröße');function replace(g,w,h,d){const old=[...g.children],outer=new T.Group(),inner=new T.Group();inner.add(root.clone(true));inner.position.set(-c.x,-b.min.y,-c.z);outer.add(inner);outer.scale.setScalar(Math.min(w/size.x,h/size.y,d/size.z));outer.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});g.add(outer);old.forEach(o=>o.visible=false);}for(const q of settlements74)if(races.includes(q.race))for(const g of q.g.children)if(g.userData.house194)replace(g,3.8,4.4,3.6);if(key==='tavern-building')for(const q of houses181)if(q.variant!==99)replace(q.g,5.6*q.s,5.4*q.s,4.7*q.s);}catch(e){console.warn('Gebäude V19.4',key,e);}}})();
+
+
+// V19.5: priority loading of original boss and dragon meshes, independent of NPC queue.
+const priority195=new Map();
+function load195(key){if(priority195.has(key))return;priority195.set(key,{state:'lädt'});(async()=>{try{const a=await original191(key,'models186'),root=a.scene;root.updateMatrixWorld(true);const b=new T.Box3().setFromObject(root),size=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3());if(!Number.isFinite(size.y)||size.y<.00001)throw Error('Ungültige Modellgröße');const offset=new T.Group();offset.add(root);offset.position.set(-c.x,-b.min.y,-c.z);const model=new T.Group();model.add(offset);model.scale.setScalar(1/size.y);model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});visual186.set(key,model);failures191.delete(key);priority195.set(key,{state:'bereit',model});}catch(e){priority195.set(key,{state:'Fehler: '+e.message});setTimeout(()=>{priority195.delete(key);load195(key);},45000);}})();}
+load195('medusa');load195('crystal-dragon');
+const beastOld195=beastKey186;beastKey186=function(b){if(/medusa/i.test(b.name||''))return ['medusa',2.4];if(/drach|dragon|azhurion|wyrm/i.test(b.name||'')||b.type==='dragon')return ['crystal-dragon',b.boss?4:1.8];return beastOld195(b);};
+const render195=renderer.render;renderer.render=function(sc,cam){if(sc!==scene||!started||room95)return render195.call(this,sc,cam);const targets=[];for(const b of mythicBeasts){if(!b.g?.visible||b.hp<=0)continue;const a=beastKey186(b);if(a&&priority195.get(a[0])?.model)targets.push([b.g,...a]);}if(mountModel?.g&&mountState.chosen==='dragon')targets.push([mountModel.g,'crystal-dragon',1.8]);for(const q of sky167)if(q.g.visible)targets.push([q.dragon,'crystal-dragon',2.1]);const changed=[];try{for(const [g,key,h] of targets){if(!priority195.get(key)?.model)continue;attach186(g,key,h);const a=attached186.get(g);if(!a||a.key!==key)continue;for(const o of g.children){changed.push([o,o.visible]);o.visible=o===a.model;}}return render195.call(this,sc,cam);}finally{for(const [o,v] of changed)o.visible=v;}};
+const status195=document.createElement('div');status191.append(status195);setInterval(()=>{if(status191.open)status195.textContent=[...priority195].map(([k,v])=>k+': '+v.state).join(' · ');},1000);
 
 </script>
 </body>
