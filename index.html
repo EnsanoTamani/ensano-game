@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>ENSANO ONLINE – Alyndor – V20.0 – Neue NPC-Originalmodelle</title>
+<title>ENSANO ONLINE – Alyndor – V20.1 – Werwolf Bewegungsfix</title>
 <style>
 #start [hidden]{display:none!important} #profileForm button{margin:4px 2px} #start article{border-color:#d7b76b;box-shadow:0 12px 50px #0008} 
 *{box-sizing:border-box}
@@ -5219,16 +5219,31 @@ const wolfStatus20=document.createElement('div');status191.append(wolfStatus20);
  wolf20.world=make(a.scene,hero.g);wolf20.preview=make(clone(a.scene),previewScene);wolfStatus20.textContent='Werwolf: 16 Gelenke geladen; Bewegungen laden';
  for(const [key,file] of [['walk','walk.fbx'],['attack','attack.fbx'],['bite','bite.fbx'],['scream','scream.fbx']]){try{const src=await new FBXLoader().loadAsync('./models200/'+file);src.updateMatrixWorld(true);const clip=src.animations[0],tracks={};if(!clip)throw Error('Keine Animation');for(const tr of clip.tracks){if(!tr.name.endsWith('.quaternion'))continue;const name=tr.name.slice(0,-11),bone=src.getObjectByName(name);if(!bone)continue;const short=name.replace(/^.*mixamorig[:_]?/i,'');if(!wolf20.world.bones[short])continue;tracks[short]={sample:tr.createInterpolant(new Float32Array(4)),rest:bone.quaternion.clone(),world:bone.getWorldQuaternion(new T.Quaternion())};}if(!Object.keys(tracks).length)throw Error('Keine passenden Gelenke');wolf20.clips[key]={tracks,duration:clip.duration};wolfStatus20.textContent='Werwolf: Skelett + '+Object.keys(wolf20.clips).join(', ');}catch(e){console.warn('Werwolf Animation',key,e);}}
  }catch(e){wolfStatus20.textContent='Werwolf-Rig nicht geladen: '+e.message;console.warn(e);}})();
-function poseWolf20(a,now,preview){const dt=Math.min(.05,Math.max(0,(now-wolf20.last)/1000));if(!preview)wolf20.last=now;let speed=0;if(!preview){const p=hero.g.position;if(wolf20.pos)speed=p.distanceTo(wolf20.pos)/Math.max(dt,.001);wolf20.pos=p.clone();wolf20.phase+=dt*(speed>4?1.7:1);}
- const attacking=!preview&&(now<swingUntil||now<castUntil||!!skillPose512);if(attacking&&!wolf20.wasAttack)wolf20.attackStart=now;if(!preview)wolf20.wasAttack=attacking;
- for(const b of Object.values(a.bones))b.quaternion.identity();
- const key=attacking?(skillPose512?'scream':'attack'):speed>.15?'walk':null,clip=wolf20.clips[key];
- if(clip){const time=attacking?Math.min(clip.duration,Math.max(0,(now-wolf20.attackStart)/1000)*1.5):wolf20.phase%clip.duration;for(const [name,tr] of Object.entries(clip.tracks)){const q=new T.Quaternion().fromArray(tr.sample.evaluate(time)).normalize();const delta=tr.rest.clone().invert().multiply(q);const world=tr.world.clone();delta.premultiply(world).multiply(world.invert()).normalize();if(delta.w<0)delta.set(-delta.x,-delta.y,-delta.z,-delta.w);const angle=2*Math.acos(T.MathUtils.clamp(delta.w,-1,1));if(angle>1.05)delta.slerp(new T.Quaternion(),1-1.05/angle);a.bones[name].quaternion.copy(delta);}}
- else {const t=preview?now*.002:wolf20.phase*6;const w=speed>.15?.48:0;for(const [i,s] of ['Left','Right'].entries()){const z=Math.sin(t+i*Math.PI);a.bones[s+'UpLeg'].rotation.x=z*w;a.bones[s+'Leg'].rotation.x=Math.max(0,-z)*w*.8;a.bones[s+'Arm'].rotation.x=-z*w*.7;if(attacking)a.bones[s+'Arm'].rotation.x=-.8*Math.sin(Math.min(1,(now-wolf20.attackStart)/500)*Math.PI);}a.bones.Spine2.rotation.x=.025*Math.sin(now*.003);}
+// V20.1: distance-driven gait, independent of external FBX loading.
+function poseWolf20(a,now,preview){
+ const dt=Math.min(.1,Math.max(.001,(now-(a.lastPose||now))/1000));a.lastPose=now;
+ const w=preview?.32:Math.max(0,Math.min(1,gait));
+ const phase=preview?now*.004:stride;
+ const attack=!preview&&(now<swingUntil||now<castUntil||!!skillPose512);
+ if(attack&&!a.wasAttack)a.attackStart=now;a.wasAttack=attack;
+ const bones=a.bones;for(const b of Object.values(bones))b.quaternion.identity();
+ function rot(name,x,y=0,z=0){if(bones[name])bones[name].rotation.set(x,y,z);}
+ const run=!preview&&sprintFactor145>1.1?1.18:1;
+ for(const [i,side] of ['Left','Right'].entries()){
+  const wave=Math.sin(phase+i*Math.PI),lift=Math.max(0,-wave);
+  rot(side+'UpLeg',wave*.62*w*run);rot(side+'Leg',lift*.92*w);rot(side+'Foot',-lift*.32*w);
+  rot(side+'Arm',-wave*.46*w);rot(side+'ForeArm',-.12-.25*lift*w);
+ }
+ rot('Spine',-.08*w,0,.035*Math.sin(phase)*w);rot('Spine2',.025*Math.sin(now*.003),.07*Math.sin(phase)*w);rot('Head',.035*Math.sin(now*.003));
+ if(attack){const elapsed=Math.max(0,(now-a.attackStart)/1000),clip=wolf20.clips[skillPose512?'scream':'attack'];
+  const hit=Math.sin(Math.PI*Math.min(1,elapsed/.55));rot('LeftArm',-1.1*hit);rot('RightArm',-.85*hit);rot('LeftForeArm',-.45*hit);rot('RightForeArm',-.45*hit);
+  if(clip){for(const [name,tr] of Object.entries(clip.tracks)){if(!/Arm|Hand|Head|Spine/.test(name)||!bones[name])continue;const q=new T.Quaternion().fromArray(tr.sample.evaluate(Math.min(clip.duration,elapsed*1.5))).normalize();const delta=tr.rest.clone().invert().multiply(q);delta.premultiply(tr.world).multiply(tr.world.clone().invert()).normalize();if(delta.w<0)delta.set(-delta.x,-delta.y,-delta.z,-delta.w);const angle=2*Math.acos(T.MathUtils.clamp(delta.w,-1,1));if(angle>1.05)delta.slerp(new T.Quaternion(),1-1.05/angle);bones[name].quaternion.slerp(delta,.45*hit);}}
+ }
+ a.g.updateMatrixWorld(true);
 }
-const oldWolf20=renderPlayer184;renderPlayer184=function(render,ctx,sc,cam){if(sc!==scene||!started||room95||currentRace()[0]!=='grikaner'||!wolf20.world)return oldWolf20(render,ctx,sc,cam);const a=wolf20.world,old=hero.g.children.map(o=>[o,o.visible]);poseWolf20(a,performance.now(),false);for(const [o] of old)o.visible=o===a.g;try{return render.call(ctx,sc,cam);}finally{for(const [o,v] of old)o.visible=v;}};
-const oldWolfPreview20=previewRenderer?.render;if(previewRenderer)previewRenderer.render=function(sc,cam){if(sc!==previewScene||currentRace()[0]!=='grikaner'||!wolf20.preview)return oldWolfPreview20.call(this,sc,cam);const a=wolf20.preview;poseWolf20(a,performance.now(),true);a.g.rotation.y=previewAngle;a.g.visible=true;const vis=hero.g.visible;hero.g.visible=false;const p=cam.position.clone(),q=cam.quaternion.clone();cam.position.set(0,faceZoom?1.8:1.15,faceZoom?1.5:4.8);cam.lookAt(0,faceZoom?1.75:1.1,0);try{return previewRender193.call(this,sc,cam);}finally{hero.g.visible=vis;a.g.visible=false;cam.position.copy(p);cam.quaternion.copy(q);}};
-note187.textContent='Werwolf: Originalmodell mit experimentellem Gelenkskelett. Gesichtsregler gelten für Standardfiguren.';
+const oldWolf20=renderPlayer184;renderPlayer184=function(render,ctx,sc,cam){if(sc!==scene||!started||room95||!isWolf97()||!wolf20.world)return oldWolf20(render,ctx,sc,cam);const a=wolf20.world,old=hero.g.children.map(o=>[o,o.visible]);poseWolf20(a,performance.now(),false);for(const [o] of old)o.visible=o===a.g;try{return render.call(ctx,sc,cam);}finally{for(const [o,v] of old)o.visible=v;}};
+const oldWolfPreview20=previewRenderer?.render;if(previewRenderer)previewRenderer.render=function(sc,cam){if(sc!==previewScene||!isWolf97()||!wolf20.preview)return oldWolfPreview20.call(this,sc,cam);const a=wolf20.preview;poseWolf20(a,performance.now(),true);a.g.rotation.y=previewAngle;a.g.visible=true;const vis=hero.g.visible;hero.g.visible=false;const p=cam.position.clone(),q=cam.quaternion.clone();cam.position.set(0,faceZoom?1.8:1.15,faceZoom?1.5:4.8);cam.lookAt(0,faceZoom?1.75:1.1,0);try{return previewRender193.call(this,sc,cam);}finally{hero.g.visible=vis;a.g.visible=false;cam.position.copy(p);cam.quaternion.copy(q);}};
+note187.textContent='Werwolf V20.1: streckengekoppelte Laufbewegung und Originalmodell. Gesichtsregler gelten für Standardfiguren.';
 </script>
 </body>
 </html>
