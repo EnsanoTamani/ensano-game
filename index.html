@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>ENSANO ONLINE – Alyndor – V18.4 – Sortierte Aktionsleisten</title>
+<title>ENSANO ONLINE – Alyndor – V18.4.1 – Sortierte Aktionsleisten</title>
 <style>
 #start [hidden]{display:none!important} #profileForm button{margin:4px 2px} #start article{border-color:#d7b76b;box-shadow:0 12px 50px #0008} 
 *{box-sizing:border-box}
@@ -4998,7 +4998,7 @@ const pose179=tickCombat107;tickCombat107=function(now,swim){pose179(now,swim);
 };
 
 
-// V18.4: articulated centaur combat and alternating giant strikes.
+// V18.4.1: articulated centaur combat and alternating giant strikes.
 const pose180=tickCombat107;tickCombat107=function(now,swim){pose180(now,swim);
  if(started&&vitality>0&&!swim&&!mounted&&!flying&&!aboard455&&!room95&&currentRace()[0]==='centaur'){
  const active=now<swingUntil||now<castUntil;const u=active?T.MathUtils.clamp(1-((now<swingUntil?swingUntil:castUntil)-now)/380,0,1):0;const w=Math.sin(Math.PI*u);
@@ -5009,7 +5009,7 @@ const pose180=tickCombat107;tickCombat107=function(now,swim){pose180(now,swim);
 };
 
 
-// V18.4: regional buildings, loaded only when nearby; shared original gameplay.
+// V18.4.1: regional buildings, loaded only when nearby; shared original gameplay.
 const architecture181 = [["bookshop-front", "Gnomstadt", 6, 5, 5], ["tea-house-front", "Tal der Schimmerseen", 6, 5, 5], ["noodle-shop-front", "Eldonaro", 6, 5, 5], ["tavern-building", "Eldonaro", 9, 7, 7], ["wooden-pier", "Korallenhafen", 6, 2, 8], ["sunken-ruin-column", "Atlantis", 3, 6, 3], ["ruin-archway", "Eldomar", 6, 6, 3], ["stonehenge", "Tal der Schimmerseen", 9, 5, 9], ["roman-bathhouse", "Lareth", 8, 6, 7], ["roman-villa", "Lareth", 8, 7, 7], ["roman-ruins", "Katana", 9, 6, 8], ["sheriff-office", "Eldonaro", 6, 5, 5], ["pirate-hideout", "Katana", 8, 7, 7], ["fantasy-mushroom-house", "Blütenhain", 6, 7, 6], ["neuschwanstein-castle", "Burg Sternenwacht", 9, 12, 8], ["ziggurat", "Goldtempel", 10, 10, 10]];
 const sites181=[];
 for(const [file,town,w,h,d] of architecture181){
@@ -5032,7 +5032,7 @@ async function loadBuilding181(b){busy181=true;b.state=1;try{
  }catch(e){b.state=3;console.warn('Gebäude',b.file,e);}finally{busy181=false;}}
 const oldArchitecture181=tickSettlements74;tickSettlements74=function(now){oldArchitecture181(now);let next=null,nearest=Infinity;for(const b of sites181){const dist=Math.hypot(hero.g.position.x-b.x,hero.g.position.z-b.z);b.g.visible=started&&!dungeonActive&&!room95&&dist< (quality50.value==='low'?45:90);if(b.g.visible&&b.state===0&&dist<nearest){next=b;nearest=dist;}}if(next&&!busy181)loadBuilding181(next);};
 
-// V18.4: procedural werewolf attacks inspired by zombie motion references.
+// V18.4.1: procedural werewolf attacks inspired by zombie motion references.
 let wolfPose182=null;
 const wolfHit182=wolfHit97;
 wolfHit97=function(key,bonus,cd,range){
@@ -5055,13 +5055,13 @@ const wolfCombat182=tickCombat107;tickCombat107=function(now,swim){wolfCombat182
  else {hero.body.rotation.y=.48*q;hero.body.rotation.x=.22*w;hero.arms[1].rotation.x=-2.2*w;hero.arms[0].rotation.x=f.key==='rend97'?-1.8*Math.abs(q):-.7*w;hero.elbows.forEach(e=>e.rotation.x=-.5*w);}
 };
 
-// V18.4: optional textured stationary NPCs; articulated moving characters retained.
+// V18.4.1: optional textured stationary NPCs; articulated moving characters retained.
 const npcAssets183=new Map();
 async function npcLoad183(key){const r=await fetch('./'+key+'183.mesh');if(!r.ok)throw Error(key);const b=await r.arrayBuffer(),h=new DataView(b),n=h.getUint32(0,true),k=h.getUint32(4,true);let off=8;const g=new T.BufferGeometry();for(const [name,size] of [['position',3],['normal',3],['uv',2]]){g.setAttribute(name,new T.BufferAttribute(new Float32Array(b,off,n*size),size));off+=n*size*4;}g.setIndex(new T.BufferAttribute(new Uint32Array(b,off,k),1));off+=k*4;const bitmap=await createImageBitmap(new Blob([b.slice(off)],{type:'image/jpeg'}));const tex=new T.Texture(bitmap);tex.colorSpace=T.SRGBColorSpace;tex.flipY=false;tex.needsUpdate=true;g.computeBoundingBox();const box=g.boundingBox,c=box.getCenter(new T.Vector3()),scale=1.85/(box.max.y-box.min.y);const m=new T.Mesh(g,new T.MeshStandardMaterial({map:tex,roughness:.85,side:T.DoubleSide}));m.scale.setScalar(scale);m.position.set(-c.x*scale,-box.min.y*scale,-c.z*scale);npcAssets183.set(key,m);return m;}
 const npcSpecs183=[['Lareth','Wanderkrieger','viking'],['Lareth','Dorfhändler','medieval-villager'],['Eldonaro','Hafenwache','armored-knight'],['Nosferath','Nachtmagier','wizard']];
 for(const [town,name,key] of npcSpecs183){bookNPCAdd113(town,name,0x444455,'Willkommen in '+town+'.',0);const n=bookNPC113.find(n=>n.name===name);if(!n)continue;npcLoad183(key).then(template=>{const m=template.clone();if(town==='Nosferath'){m.material=m.material.clone();m.material.color.setHex(0xb9a0b0);}const old=[...n.ch.g.children];n.ch.g.add(m);for(const o of old)o.visible=false;}).catch(e=>console.warn('NPC Standardmodell bleibt aktiv',e));}
 
-// V18.4: experimental automatic skinning of the actual uploaded player meshes.
+// V18.4.1: experimental automatic skinning of the actual uploaded player meshes.
 const player184=new Map();
 async function loadPlayer184(key){
  const r=await fetch('./'+key+'184.mesh');if(!r.ok)throw Error(key);const b=await r.arrayBuffer(),h=new DataView(b),n=h.getUint32(0,true),k=h.getUint32(4,true);let off=8;const g=new T.BufferGeometry();
@@ -5076,10 +5076,10 @@ async function loadPlayer184(key){
  g.setAttribute('skinIndex',new T.BufferAttribute(ids,4));g.setAttribute('skinWeight',new T.BufferAttribute(weights,4));
  const mat=new T.MeshStandardMaterial({map:tex,color:key==='wizard'?0xb9a0b0:0xffffff,roughness:.88,side:T.DoubleSide});const m=new T.SkinnedMesh(g,mat);m.add(bones[0]);m.updateMatrixWorld(true);m.bind(new T.Skeleton(bones));m.frustumCulled=false;m.visible=false;hero.g.add(m);player184.set(key,{m,bones});
 }
-for(const key of ['werewolf','wizard'])loadPlayer184(key).catch(e=>console.warn('V18.4: Standardfigur bleibt aktiv',key,e));
+for(const key of ['werewolf','wizard'])loadPlayer184(key).catch(e=>console.warn('V18.4.1: Standardfigur bleibt aktiv',key,e));
 function renderPlayer184(render,ctx,sc,cam){const preview=sc===previewScene;const active=(preview||started)&&(!night104()||form104==='vampire');const key=night104()?'wizard':isWolf97()?'werewolf':null;const a=active&&key?player184.get(key):null;if(!a)return render.call(ctx,sc,cam);
  const {m,bones}=a,old=[];for(const o of hero.g.children){if(o===m)continue;old.push([o,o.visible]);o.visible=false;}m.visible=true;
- bones[0].rotation.set(0,0,0);bones[1].rotation.copy(hero.body.rotation);bones[2].rotation.copy(hero.head.rotation);for(let i=0;i<2;i++){const j=3+i*4;bones[j].rotation.copy(hero.arms[i].rotation);bones[j+1].rotation.copy(hero.elbows[i].rotation);bones[j+2].rotation.copy(hero.legs[i].rotation);bones[j+3].rotation.copy(hero.knees[i].rotation);}if(preview)for(const b of bones)b.rotation.set(0,0,0);
+ bones[0].rotation.set(0,0,0);bones[1].rotation.copy(hero.body.rotation);bones[2].rotation.copy(hero.head.rotation);for(let i=0;i<2;i++){const j=3+i*4;bones[j].rotation.set(T.MathUtils.clamp(hero.arms[i].rotation.x,-.8,.8),0,0);bones[j+1].rotation.set(T.MathUtils.clamp(hero.elbows[i].rotation.x,-.65,.65),0,0);bones[j+2].rotation.set(T.MathUtils.clamp(hero.legs[i].rotation.x,-.55,.55),0,0);bones[j+3].rotation.set(T.MathUtils.clamp(hero.knees[i].rotation.x,-.5,.5),0,0);}if(preview)for(const b of bones)b.rotation.set(0,0,0);
  try{return render.call(ctx,sc,cam);}finally{m.visible=false;for(const [o,v] of old)o.visible=v;}}
 const render184=renderer.render;renderer.render=function(sc,cam){return renderPlayer184(render184,this,sc,cam);};if(previewRenderer){const r=previewRenderer.render;previewRenderer.render=function(sc,cam){return renderPlayer184(r,this,sc,cam);};}
 </script>
