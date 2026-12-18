@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>ENSANO ONLINE – Alyndor – V19.9 – Neue NPC-Originalmodelle</title>
+<title>ENSANO ONLINE – Alyndor – V20.0 – Neue NPC-Originalmodelle</title>
 <style>
 #start [hidden]{display:none!important} #profileForm button{margin:4px 2px} #start article{border-color:#d7b76b;box-shadow:0 12px 50px #0008} 
 *{box-sizing:border-box}
@@ -5209,6 +5209,26 @@ function animate198(g,a,t){const dt=Math.min(.1,Math.max(.001,(t-a.last)/1000)),
 // Small flying creatures, outside settlements.
 for(const [x,z] of [[-45,-48],[-55,-35]]){const b=creature(x,z,'dragon',0xb2a5ff,'Drachenfee');b.hp=b.maxHP=4;b.baseY=.8;b.predator=false;b.level=1;b.xp=5;mythicBeasts.push(b);}
 
+// V20.0 experimental original-mesh rig and Mixamo rotation transfer.
+const wolf20={world:null,preview:null,clips:{},last:0,pos:null,phase:0,attackStart:0,wasAttack:false};
+const wolfStatus20=document.createElement('div');status191.append(wolfStatus20);wolfStatus20.textContent='Werwolf V20: Skelett lädt';
+(async()=>{try{
+ const [{GLTFLoader},{clone},{FBXLoader}]=await Promise.all([import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'),import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js'),import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/FBXLoader.js')]);
+ const a=await new GLTFLoader().loadAsync('./models200/werewolf_rig20.glb');
+ function make(root,parent){const g=new T.Group();g.add(root);g.scale.setScalar(2.15/2.2);g.visible=false;parent.add(g);const bones={};root.traverse(o=>{if(o.isBone)bones[o.name]=o;if(o.isSkinnedMesh)o.frustumCulled=false;});return {g,bones};}
+ wolf20.world=make(a.scene,hero.g);wolf20.preview=make(clone(a.scene),previewScene);wolfStatus20.textContent='Werwolf: 16 Gelenke geladen; Bewegungen laden';
+ for(const [key,file] of [['walk','walk.fbx'],['attack','attack.fbx'],['bite','bite.fbx'],['scream','scream.fbx']]){try{const src=await new FBXLoader().loadAsync('./models200/'+file);src.updateMatrixWorld(true);const clip=src.animations[0],tracks={};if(!clip)throw Error('Keine Animation');for(const tr of clip.tracks){if(!tr.name.endsWith('.quaternion'))continue;const name=tr.name.slice(0,-11),bone=src.getObjectByName(name);if(!bone)continue;const short=name.replace(/^.*mixamorig[:_]?/i,'');if(!wolf20.world.bones[short])continue;tracks[short]={sample:tr.createInterpolant(new Float32Array(4)),rest:bone.quaternion.clone(),world:bone.getWorldQuaternion(new T.Quaternion())};}if(!Object.keys(tracks).length)throw Error('Keine passenden Gelenke');wolf20.clips[key]={tracks,duration:clip.duration};wolfStatus20.textContent='Werwolf: Skelett + '+Object.keys(wolf20.clips).join(', ');}catch(e){console.warn('Werwolf Animation',key,e);}}
+ }catch(e){wolfStatus20.textContent='Werwolf-Rig nicht geladen: '+e.message;console.warn(e);}})();
+function poseWolf20(a,now,preview){const dt=Math.min(.05,Math.max(0,(now-wolf20.last)/1000));if(!preview)wolf20.last=now;let speed=0;if(!preview){const p=hero.g.position;if(wolf20.pos)speed=p.distanceTo(wolf20.pos)/Math.max(dt,.001);wolf20.pos=p.clone();wolf20.phase+=dt*(speed>4?1.7:1);}
+ const attacking=!preview&&(now<swingUntil||now<castUntil||!!skillPose512);if(attacking&&!wolf20.wasAttack)wolf20.attackStart=now;if(!preview)wolf20.wasAttack=attacking;
+ for(const b of Object.values(a.bones))b.quaternion.identity();
+ const key=attacking?(skillPose512?'scream':'attack'):speed>.15?'walk':null,clip=wolf20.clips[key];
+ if(clip){const time=attacking?Math.min(clip.duration,Math.max(0,(now-wolf20.attackStart)/1000)*1.5):wolf20.phase%clip.duration;for(const [name,tr] of Object.entries(clip.tracks)){const q=new T.Quaternion().fromArray(tr.sample.evaluate(time)).normalize();const delta=tr.rest.clone().invert().multiply(q);const world=tr.world.clone();delta.premultiply(world).multiply(world.invert()).normalize();if(delta.w<0)delta.set(-delta.x,-delta.y,-delta.z,-delta.w);const angle=2*Math.acos(T.MathUtils.clamp(delta.w,-1,1));if(angle>1.05)delta.slerp(new T.Quaternion(),1-1.05/angle);a.bones[name].quaternion.copy(delta);}}
+ else {const t=preview?now*.002:wolf20.phase*6;const w=speed>.15?.48:0;for(const [i,s] of ['Left','Right'].entries()){const z=Math.sin(t+i*Math.PI);a.bones[s+'UpLeg'].rotation.x=z*w;a.bones[s+'Leg'].rotation.x=Math.max(0,-z)*w*.8;a.bones[s+'Arm'].rotation.x=-z*w*.7;if(attacking)a.bones[s+'Arm'].rotation.x=-.8*Math.sin(Math.min(1,(now-wolf20.attackStart)/500)*Math.PI);}a.bones.Spine2.rotation.x=.025*Math.sin(now*.003);}
+}
+const oldWolf20=renderPlayer184;renderPlayer184=function(render,ctx,sc,cam){if(sc!==scene||!started||room95||currentRace()[0]!=='grikaner'||!wolf20.world)return oldWolf20(render,ctx,sc,cam);const a=wolf20.world,old=hero.g.children.map(o=>[o,o.visible]);poseWolf20(a,performance.now(),false);for(const [o] of old)o.visible=o===a.g;try{return render.call(ctx,sc,cam);}finally{for(const [o,v] of old)o.visible=v;}};
+const oldWolfPreview20=previewRenderer?.render;if(previewRenderer)previewRenderer.render=function(sc,cam){if(sc!==previewScene||currentRace()[0]!=='grikaner'||!wolf20.preview)return oldWolfPreview20.call(this,sc,cam);const a=wolf20.preview;poseWolf20(a,performance.now(),true);a.g.rotation.y=previewAngle;a.g.visible=true;const vis=hero.g.visible;hero.g.visible=false;const p=cam.position.clone(),q=cam.quaternion.clone();cam.position.set(0,faceZoom?1.8:1.15,faceZoom?1.5:4.8);cam.lookAt(0,faceZoom?1.75:1.1,0);try{return previewRender193.call(this,sc,cam);}finally{hero.g.visible=vis;a.g.visible=false;cam.position.copy(p);cam.quaternion.copy(q);}};
+note187.textContent='Werwolf: Originalmodell mit experimentellem Gelenkskelett. Gesichtsregler gelten für Standardfiguren.';
 </script>
 </body>
 </html>
