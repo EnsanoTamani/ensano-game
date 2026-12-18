@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>ENSANO ONLINE – Alyndor – V18.4.1 – Sortierte Aktionsleisten</title>
+<title>ENSANO ONLINE – Alyndor – V18.5 – Stadtleben und NPCs</title>
 <style>
 #start [hidden]{display:none!important} #profileForm button{margin:4px 2px} #start article{border-color:#d7b76b;box-shadow:0 12px 50px #0008} 
 *{box-sizing:border-box}
@@ -5082,6 +5082,27 @@ function renderPlayer184(render,ctx,sc,cam){const preview=sc===previewScene;cons
  bones[0].rotation.set(0,0,0);bones[1].rotation.copy(hero.body.rotation);bones[2].rotation.copy(hero.head.rotation);for(let i=0;i<2;i++){const j=3+i*4;bones[j].rotation.set(T.MathUtils.clamp(hero.arms[i].rotation.x,-.8,.8),0,0);bones[j+1].rotation.set(T.MathUtils.clamp(hero.elbows[i].rotation.x,-.65,.65),0,0);bones[j+2].rotation.set(T.MathUtils.clamp(hero.legs[i].rotation.x,-.55,.55),0,0);bones[j+3].rotation.set(T.MathUtils.clamp(hero.knees[i].rotation.x,-.5,.5),0,0);}if(preview)for(const b of bones)b.rotation.set(0,0,0);
  try{return render.call(ctx,sc,cam);}finally{m.visible=false;for(const [o,v] of old)o.visible=v;}}
 const render184=renderer.render;renderer.render=function(sc,cam){return renderPlayer184(render184,this,sc,cam);};if(previewRenderer){const r=previewRenderer.render;previewRenderer.render=function(sc,cam){return renderPlayer184(r,this,sc,cam);};}
+
+// V18.5: local, articulated town NPCs, created on approach.
+const townNPC185=new Map(), walkers185=[];
+const jobs185=[['Stadtwache',0x455b78,'Die Wache schützt die Siedlung. Halte außerhalb der Mauern nach Gefahren Ausschau.'],['Händler',0x987044,'Im Handelsmenü findest du Waren und Ausrüstung.'],['Schmied',0x634737,'In der Schmiede kannst du deine Ausrüstung verbessern.'],['Wirt',0x793f38,'Die Taverne bietet Reisenden einen Ort zum Ausruhen.'],['Dorfbewohner',0x52734c,'Willkommen! Erkunde die Wege und Flugpunkte unserer Heimat.'],['Magier',0x65549b,'Die Magie Alyndors ist vielfältig. Übe deine Klassenfähigkeiten.']];
+function populate185(q){
+ if(townNPC185.has(q.id))return;const list=[];townNPC185.set(q.id,list);
+ for(let j=0;j<jobs185.length;j++){
+ const [role,color,line]=jobs185[j];let spot=null;
+ for(let r=4;r<=12&&!spot;r+=1)for(let k=0;k<24&&!spot;k++){const a=(k+j*4)*Math.PI/12,x=q.x+r*Math.cos(a),z=q.z+r*Math.sin(a);if(dry74(x,z)&&bookNPC113.every(n=>Math.hypot(n.x-x,n.z-z)>1.35))spot=[x,z];}
+ if(!spot)continue;const [x,z]=spot,ch=person(x,z,color,q.race==='dwarf'?.8:q.race==='gnome'?.68:q.race==='molorc'?1.25:1,j%5);
+ if(['elf','dwarf','gnome','lysari','fairy','orc','undead','droll'].includes(q.race))buildFolk111(ch,q.race);
+
+ const n={x,z,ch,name:role+' · '+q.name,line,homeX:x,homeZ:z,role,phase:j*1.7};bookNPC113.push(n);list.push(n);if(j===0||j===4||j===5)walkers185.push(n);
+ }
+}
+const oldNPC185=magicTick77;
+magicTick77=function(now,dt,p){
+ if(started&&!dungeonActive&&!room95){for(const q of settlements74)if(Math.hypot(p.x-q.x,p.z-q.z)<32)populate185(q);
+ for(const n of walkers185){if(Math.hypot(p.x-n.x,p.z-n.z)>40)continue;const a=now*.00045+n.phase,tx=n.homeX+Math.cos(a)*1.8,tz=n.homeZ+Math.sin(a)*1.8,dx=tx-n.x,dz=tz-n.z,d=Math.hypot(dx,dz),step=Math.min(d,.045);if(d>.01){const x=n.x+dx/d*step,z=n.z+dz/d*step;if(dry74(x,z)){n.x=x;n.z=z;n.ch.g.position.set(x,0,z);n.ch.g.rotation.y=Math.atan2(dx,dz);const w=Math.sin(now*.006+n.phase);n.ch.legs.forEach((l,i)=>l.rotation.x=(i?1:-1)*.34*w);n.ch.arms.forEach((l,i)=>l.rotation.x=(i?-1:1)*.22*w);}}}}
+ oldNPC185(now,dt,p);
+};
 </script>
 </body>
 </html>
