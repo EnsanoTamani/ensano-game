@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>ENSANO ONLINE – Alyndor – V19.8 – Neue NPC-Originalmodelle</title>
+<title>ENSANO ONLINE – Alyndor – V19.9 – Neue NPC-Originalmodelle</title>
 <style>
 #start [hidden]{display:none!important} #profileForm button{margin:4px 2px} #start article{border-color:#d7b76b;box-shadow:0 12px 50px #0008} 
 *{box-sizing:border-box}
@@ -5183,12 +5183,12 @@ request188('vampire');request188('werewolf');
 const static194=document.createElement('label');static194.style.cssText='display:block;margin:10px 0';
 const toggle194=document.createElement('input');toggle194.type='checkbox';toggle194.checked=localStorage.getItem('ensanoStatic194')==='1';static194.append(toggle194,document.createTextNode(' Originalmodell im Spiel (starr, ohne Gelenkbewegung)'));$('creatorPanel').append(static194);
 toggle194.onchange=()=>localStorage.setItem('ensanoStatic194',toggle194.checked?'1':'0');
-const oldPlayer194=renderPlayer184;renderPlayer184=function(render,ctx,sc,cam){if(sc===scene&&!toggle194.checked)return render.call(ctx,sc,cam);return oldPlayer194(render,ctx,sc,cam);};
+const oldPlayer194=renderPlayer184;renderPlayer184=function(render,ctx,sc,cam){if(sc===scene&&!toggle194.checked&&!isWolf97())return render.call(ctx,sc,cam);return oldPlayer194(render,ctx,sc,cam);};
 // Keep the original preview, but allow previewing the actual animated character.
-const oldPreview194=previewRenderer?.render;if(previewRenderer)previewRenderer.render=function(sc,cam){if(sc===previewScene&&!toggle194.checked)return previewRender193.call(this,sc,cam);return oldPreview194.call(this,sc,cam);};
+const oldPreview194=previewRenderer?.render;if(previewRenderer)previewRenderer.render=function(sc,cam){if(sc===previewScene&&!toggle194.checked&&!isWolf97())return previewRender193.call(this,sc,cam);return oldPreview194.call(this,sc,cam);};
 // Prevent the inner preview wrapper from substituting a static mesh as well.
-const modePlayer194=renderPlayer184;renderPlayer184=function(render,ctx,sc,cam){if(sc===previewScene&&!toggle194.checked)return render.call(ctx,sc,cam);return modePlayer194(render,ctx,sc,cam);};
-note187.textContent='Bewegliche Figuren unterstützen Gesichtsregler und Kampfanimationen. Originalmodelle sind optional und noch starr.';
+const modePlayer194=renderPlayer184;renderPlayer184=function(render,ctx,sc,cam){if(sc===previewScene&&!toggle194.checked&&!isWolf97())return render.call(ctx,sc,cam);return modePlayer194(render,ctx,sc,cam);};
+note187.textContent='Werwölfe verwenden das Originalmodell in Vorschau und Spiel. Dieses Modell besitzt noch keine Gelenkanimationen. Gesichtsregler gelten für Standardfiguren.';
 // Imported buildings: preserve settlement-specific architecture for other peoples.
 (async()=>{for(const [key,races] of [['tavern-building',['human','grikaner']],['fantasy-mushroom-house',['fairy','gnome']]]){try{const a=await original191(key,'buildings194');const root=a.scene;root.updateMatrixWorld(true);const b=new T.Box3().setFromObject(root),size=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3());if(!Number.isFinite(size.x+size.y+size.z)||Math.min(size.x,size.y,size.z)<.00001)throw Error('Gebäudegröße');function replace(g,w,h,d){const old=[...g.children],outer=new T.Group(),inner=new T.Group();inner.add(root.clone(true));inner.position.set(-c.x,-b.min.y,-c.z);outer.add(inner);outer.scale.setScalar(Math.min(w/size.x,h/size.y,d/size.z));outer.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});g.add(outer);old.forEach(o=>o.visible=false);}for(const q of settlements74)if(races.includes(q.race))for(const g of q.g.children)if(g.userData.house194)replace(g,3.8,4.4,3.6);if(key==='tavern-building')for(const q of houses181)if(q.variant!==99)replace(q.g,5.6*q.s,5.4*q.s,4.7*q.s);}catch(e){console.warn('Gebäude V19.4',key,e);}}})();
 
