@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>ENSANO ONLINE – Alyndor – V20.2 – Modellstabilität</title>
+<title>ENSANO ONLINE – Alyndor – V20.3 – Waldhöfe am Bach</title>
 <style>
 #start [hidden]{display:none!important} #profileForm button{margin:4px 2px} #start article{border-color:#d7b76b;box-shadow:0 12px 50px #0008} 
 *{box-sizing:border-box}
@@ -5218,6 +5218,34 @@ renderPlayer184=function(render,ctx,sc,cam){if(sc!==scene||!started||room95||(ni
 if(previewRenderer)previewRenderer.render=function(sc,cam){if(sc!==previewScene)return previewRender193.call(this,sc,cam);const a=get202(key202());if(!a)return previewRender193.call(this,sc,cam);const vis=hero.g.visible,p=cam.position.clone(),q=cam.quaternion.clone();hero.g.visible=false;a.preview.visible=true;a.preview.rotation.y=previewAngle;cam.position.set(0,faceZoom?1.8:1.15,faceZoom?1.5:4.8);cam.lookAt(0,faceZoom?1.75:1.1,0);try{return previewRender193.call(this,sc,cam);}finally{hero.g.visible=vis;a.preview.visible=false;cam.position.copy(p);cam.quaternion.copy(q);}};
 get202('werewolf');get202('vampire');
 note187.textContent='V20.2: unverformte Originalmodelle für Werwolf, Vampir, Menschen, Tauren und Vipers. Ohne passendes Skelett bleiben diese Modelle starr. Andere Völker behalten ihre beweglichen Standardfiguren.';
+
+// V20.3: small woodland homesteads on the existing stream banks.
+const farms203=[];
+const wood203=new T.MeshStandardMaterial({color:0xb38a5b,map:textureFor('wood'),roughness:.95});
+const roof203=new T.MeshStandardMaterial({color:0x85694d,map:textureFor('roofTile'),roughness:.95});
+function timber203(g,x,y,z,w,h,d,m=wood203){return mesh(new T.BoxGeometry(w,h,d),m,x,y,z,g);}
+function farm203(x,z){
+ const g=new T.Group();scene.add(g);g.position.set(x,0,z);g.visible=false;
+ const B=(x,y,z,w,h,d,c)=>timber203(g,x,y,z,w,h,d,cm(c));
+ B(0,.18,0,5.6,.36,4.6,0x777367);
+ for(let i=0;i<10;i++){let y=.49+i*.25;for(const side of [-1,1]){timber203(g,0,y,side*2.1,5.5,.24,.27);timber203(g,side*2.55,y,0,.27,.24,4.2);}}
+ for(let i=0;i<6;i++)B(0,2.95+i*.21,2.1,5.3-i*.84,.23,.24,0x765034);
+ for(let i=0;i<6;i++)B(0,2.95+i*.21,-2.1,5.3-i*.84,.23,.24,0x765034);
+ for(const side of [-1,1]){const r=timber203(g,side*1.48,3.54,0,3.35,.17,5.25,roof203);r.rotation.z=-side*.43;}
+ B(1.7,3.75,-1,.65,2,.65,0x77736a);B(1.7,4.78,-1,.85,.18,.85,0x57534c);
+ B(0,1.12,2.26,1.03,1.95,.13,0x4c3021);B(.35,1.08,2.36,.1,.1,.1,0xc5a25d);
+ for(const x of [-1.65,1.65]){B(x,1.68,2.26,1.03,.86,.16,0x4e3525);const w=B(x,1.68,2.36,.8,.63,.08,0xffcf79);w.material=new T.MeshStandardMaterial({color:0xffcf79,emissive:0x9b591d,emissiveIntensity:.35});B(x,1.68,2.42,.065,.66,.07,0x5b3b24);B(x,1.68,2.42,.82,.065,.07,0x5b3b24);}
+ B(0,.17,2.65,1.6,.3,.85,0x8c785f);
+ for(let row=0;row<3;row++)for(let i=0;i<5-row;i++){const a=mesh(new T.CylinderGeometry(.15,.16,1.15,9),wood203,3.45+i*.31+row*.15,.18+row*.28,1.1,g);a.rotation.x=Math.PI/2;mesh(new T.CircleGeometry(.135,9),cm(0xc9a879),a.position.x,a.position.y,1.682,g);}
+ for(let i=0;i<5;i++){B(-4.3,.44,2.4+i*.8,.13,.88,.13,0x765034);if(i<4)for(const y of [.35,.67])B(-4.3,y,2.8+i*.8,.1,.11,.82,0x9c7951);}
+ for(let i=0;i<3;i++){B(-3.3,.06,3.1+i*.7,1.3,.12,.48,0x63452f);for(let j=0;j<4;j++)oval(g,-3.8+j*.32,.23,3.1+i*.7,.15,.23,.15,0x64883c);}
+ for(let i=0;i<5;i++)B(0,.035,3+i*.65,1.1,.035,.5,0xa18b69);
+ const deer=[];for(let i=0;i<2;i++){const b=creature(x,z+5,'stag',0xa6754d,'Rehkitz');b.g.visible=false;b.aura.visible=false;b.gem.visible=false;for(const child of [...b.head.children])if(child.geometry?.type==='TubeGeometry')child.visible=false;b.g.scale.setScalar(.52+i*.13);g.add(b.g);b.g.position.set(1+i,0,5);for(let j=0;j<7;j++)oval(b.body,-.34+j*.11,1.3,.15*Math.sin(j*2),.045,.025,.045,0xf4dfbd);deer.push(b);}
+ solids.push([x,z,2.85]);farms203.push({g,x,z,deer});
+}
+// Prefer clear dry banks of the existing stream at x=18, outside village centres.
+for(const target of [-39,-16,13,35]){let found=false;for(const side of [-1,1]){if(found)break;for(const offset of [0,3,-3,6,-6]){const x=18+side*12,z=target+offset;if(settlements74.some(q=>Math.hypot(q.x-x,q.z-z)<13)||farms203.some(q=>Math.hypot(q.x-x,q.z-z)<16))continue;if(![[-3,-2],[3,-2],[-3,2],[3,2],[0,0],[0,5]].every(([u,v])=>dry74(x+u,z+v)))continue;farm203(x,z);found=true;break;}}}
+const tick203=magicTick77;magicTick77=function(now,dt,p){tick203(now,dt,p);for(const f of farms203){f.g.visible=started&&!dungeonActive&&!room95&&Math.hypot(p.x-f.x,p.z-f.z)<65;if(!f.g.visible)continue;for(let i=0;i<f.deer.length;i++){const b=f.deer[i],t=now*.001+i*2.1,a=t*.45;const x=1.4+Math.cos(a)*1.5,z=5.1+Math.sin(a)*1.25;b.g.visible=true;b.g.position.set(x,Math.max(0,Math.sin(t*5))*.14,z);b.g.rotation.y=Math.atan2(-Math.cos(a)*1.25,-Math.sin(a)*1.5);b.legs.forEach(({pivot,knee},j)=>{pivot.rotation.z=Math.sin(t*7+j*Math.PI/2)*.38;knee.rotation.z=-Math.max(0,Math.sin(t*7+j*Math.PI/2))*.25;});b.head.rotation.z=.12*Math.sin(t*2);}}};
 </script>
 </body>
 </html>
