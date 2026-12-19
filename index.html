@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>ENSANO ONLINE – Alyndor – V20.3 – Waldhöfe am Bach</title>
+<title>ENSANO ONLINE – Alyndor – V20.4 – Natürliche Laufbewegungen</title>
 <style>
 #start [hidden]{display:none!important} #profileForm button{margin:4px 2px} #start article{border-color:#d7b76b;box-shadow:0 12px 50px #0008} 
 *{box-sizing:border-box}
@@ -5246,6 +5246,20 @@ function farm203(x,z){
 // Prefer clear dry banks of the existing stream at x=18, outside village centres.
 for(const target of [-39,-16,13,35]){let found=false;for(const side of [-1,1]){if(found)break;for(const offset of [0,3,-3,6,-6]){const x=18+side*12,z=target+offset;if(settlements74.some(q=>Math.hypot(q.x-x,q.z-z)<13)||farms203.some(q=>Math.hypot(q.x-x,q.z-z)<16))continue;if(![[-3,-2],[3,-2],[-3,2],[3,2],[0,0],[0,5]].every(([u,v])=>dry74(x+u,z+v)))continue;farm203(x,z);found=true;break;}}}
 const tick203=magicTick77;magicTick77=function(now,dt,p){tick203(now,dt,p);for(const f of farms203){f.g.visible=started&&!dungeonActive&&!room95&&Math.hypot(p.x-f.x,p.z-f.z)<65;if(!f.g.visible)continue;for(let i=0;i<f.deer.length;i++){const b=f.deer[i],t=now*.001+i*2.1,a=t*.45;const x=1.4+Math.cos(a)*1.5,z=5.1+Math.sin(a)*1.25;b.g.visible=true;b.g.position.set(x,Math.max(0,Math.sin(t*5))*.14,z);b.g.rotation.y=Math.atan2(-Math.cos(a)*1.25,-Math.sin(a)*1.5);b.legs.forEach(({pivot,knee},j)=>{pivot.rotation.z=Math.sin(t*7+j*Math.PI/2)*.38;knee.rotation.z=-Math.max(0,Math.sin(t*7+j*Math.PI/2))*.25;});b.head.rotation.z=.12*Math.sin(t*2);}}};
+
+// V20.4: keep articulated humanoids visible rather than masking them with rigid meshes.
+const motion204=document.createElement('label');motion204.style.cssText='display:block;margin:10px 0';
+const original204=document.createElement('input');original204.type='checkbox';original204.checked=localStorage.getItem('ensanoOriginal204')==='1';
+motion204.append(original204,document.createTextNode(' Menschen und Dorfbewohner: starre Originalmodelle statt beweglicher Figuren'));$('creatorPanel').append(motion204);
+original204.onchange=()=>localStorage.setItem('ensanoOriginal204',original204.checked?'1':'0');
+const keyOld204=key202;key202=function(){if(currentRace()[0]==='human'&&!original204.checked)return null;return keyOld204();};
+const attachOld204=attach186;
+function humanoidGroups204(){return new Set([...bookNPC113.map(n=>n.ch?.g),...citizens74.map(c=>c.n),...walkers127.map(w=>w.g),merchant.g,trainer.g,...friends.map(c=>c.g),...sideQuests.map(q=>q.npc?.g)]);}
+attach186=function(g,key,h){if(!original204.checked&&humanoidGroups204().has(g)&&!(clips197.get(key)||[]).some(c=>/walk|run/i.test(c.name))){const a=attached186.get(g);if(a){a.mixer?.stopAllAction();g.remove(a.model);attached186.delete(g);}return;}return attachOld204(g,key,h);};
+// Use native walking and running clips according to measured world-space speed.
+const samples204=new WeakMap();const animateOld204=animate198;
+animate198=function(g,a,t){if(a.key!=='silver_dragonkin_mir4')return animateOld204(g,a,t);const pos=g.getWorldPosition(new T.Vector3());let state=samples204.get(g);if(!state||state.asset!==a){state={asset:a,pos:pos.clone(),t,speed:0};samples204.set(g,state);}const elapsed=(t-state.t)/1000;if(elapsed>=.12){const speed=pos.distanceTo(state.pos)/elapsed;state.speed=elapsed>1||speed>15?0:speed;state.pos.copy(pos);state.t=t;}const clips=clips197.get(a.key)||[];const find=r=>clips.find(c=>r.test(c.name));const clip=state.speed>2?find(/Btl_Run01/i):state.speed>.08?find(/Btl_Walk01/i):find(/Btl_Std01/i);if(clip&&clip!==a.action){if(a.action)a.mixer.clipAction(a.action).fadeOut(.18);a.mixer.clipAction(clip).reset().fadeIn(.18).play();a.action=clip;}a.mixer.update(Math.min(.1,Math.max(0,(t-a.last)/1000)));};
+note187.textContent='V20.4: Menschen und Dorfbewohner nutzen standardmäßig bewegliche Figuren. Starre Originale sind optional. Werwolf und Vampir behalten ihre Originalmodelle. Silver Dragonkin nutzt eigene Geh- und Rennanimationen.';
 </script>
 </body>
 </html>
