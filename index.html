@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>ENSANO ONLINE – Alyndor – V20.4 – Natürliche Laufbewegungen</title>
+<title>ENSANO ONLINE – Alyndor – V20.5 – Originalmodell-Ladefix</title>
 <style>
 #start [hidden]{display:none!important} #profileForm button{margin:4px 2px} #start article{border-color:#d7b76b;box-shadow:0 12px 50px #0008} 
 *{box-sizing:border-box}
@@ -98,6 +98,7 @@ canvas{display:block}
   </article>
 </div>
 <script>window.addEventListener("error",function(e){var b=document.getElementById("play");if(b&&b.disabled)b.textContent="3D-Startfehler – Seite neu laden";});</script><script>window.addEventListener("error",function(e){const p=document.getElementById("play");if(p&&p.disabled)p.textContent="Programmfehler – Details oben beachten";});window.addEventListener("unhandledrejection",function(){const p=document.getElementById("play");if(p&&p.disabled)p.textContent="3D-Ladefehler – Internet prüfen";});</script><script>window.addEventListener('error',e=>{document.getElementById('profileMsg').textContent='Programmfehler: '+e.message;});window.addEventListener('unhandledrejection',e=>{document.getElementById('profileMsg').textContent='Ladefehler: '+(e.reason?.message||String(e.reason));});</script><script>(()=>{const sel=document.getElementById('raceSelect'), cards=document.getElementById('raceCards');function sync(){for(const b of cards.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.race===sel.value));}cards.addEventListener('click',e=>{const b=e.target.closest('button[data-race]');if(!b)return;sel.value=b.dataset.race;sync();sel.dispatchEvent(new Event('change',{bubbles:true}));});sel.addEventListener('change',sync);new MutationObserver(sync).observe(document.getElementById('creation'),{attributes:true,attributeFilter:['hidden']});sync();})();</script><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
 let T; try { T=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); } catch(e) { try { T=await import('https://unpkg.com/three@0.160.0/build/three.module.js'); } catch(e2){document.getElementById('play').textContent='3D nicht geladen – Internet prüfen'; throw e2;} }
 const $=id=>document.getElementById(id);
@@ -5212,7 +5213,7 @@ for(const [x,z] of [[-45,-48],[-55,-35]]){const b=creature(x,z,'dragon',0xb2a5ff
 // V20.2: stable originals, never deform an unrigged mesh.
 static194.remove();
 const playerModels202=new Map();
-function key202(){const race=currentRace()[0];if(race==='troll')return 'vampire';if(race==='grikaner')return 'werewolf';if(race==='centaur')return 'centaur';if(race==='serpent')return 'dragonkin';if(race==='human')return selected===5?'wizard':'armored-knight';return null;}
+function key202(){const race=currentRace()[0];if(race==='troll')return 'vampire';if(isWolf97())return 'werewolf';if(race==='centaur')return 'centaur';if(race==='serpent')return 'dragonkin';if(race==='human')return classes[selected]?.[5]==='staff'?'wizard':'armored-knight';if(race==='molorc')return 'golem196';if(race==='lysari')return 'wizard';return null;}
 function get202(key){if(!key)return null;if(!playerModels202.has(key)){playerModels202.set(key,null);(async()=>{try{const a=await original191(key,['vampire','werewolf'].includes(key)?'models188':'models186');const root=a.scene;root.updateMatrixWorld(true);const b=new T.Box3().setFromObject(root),size=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3());if(!Number.isFinite(size.y)||size.y<.00001)throw Error('Modellgröße');const inner=new T.Group();inner.add(root);inner.position.set(-c.x,-b.min.y,-c.z);const model=new T.Group();model.add(inner);model.scale.setScalar((key==='werewolf'?2.15:key==='centaur'?2.2:1.85)/size.y);const preview=model.clone(true);model.visible=false;preview.visible=false;hero.g.add(model);previewScene.add(preview);playerModels202.set(key,{model,preview});}catch(e){console.warn('V20.2 Modell',key,e);setTimeout(()=>playerModels202.delete(key),30000);}})();}return playerModels202.get(key);}
 renderPlayer184=function(render,ctx,sc,cam){if(sc!==scene||!started||room95||(night104()&&form104!=='vampire'))return render.call(ctx,sc,cam);const a=get202(key202());if(!a)return render.call(ctx,sc,cam);const old=hero.g.children.map(o=>[o,o.visible]);for(const [o] of old)o.visible=o===a.model;try{return render.call(ctx,sc,cam);}finally{for(const [o,v] of old)o.visible=v;}};
 if(previewRenderer)previewRenderer.render=function(sc,cam){if(sc!==previewScene)return previewRender193.call(this,sc,cam);const a=get202(key202());if(!a)return previewRender193.call(this,sc,cam);const vis=hero.g.visible,p=cam.position.clone(),q=cam.quaternion.clone();hero.g.visible=false;a.preview.visible=true;a.preview.rotation.y=previewAngle;cam.position.set(0,faceZoom?1.8:1.15,faceZoom?1.5:4.8);cam.lookAt(0,faceZoom?1.75:1.1,0);try{return previewRender193.call(this,sc,cam);}finally{hero.g.visible=vis;a.preview.visible=false;cam.position.copy(p);cam.quaternion.copy(q);}};
@@ -5249,17 +5250,20 @@ const tick203=magicTick77;magicTick77=function(now,dt,p){tick203(now,dt,p);for(c
 
 // V20.4: keep articulated humanoids visible rather than masking them with rigid meshes.
 const motion204=document.createElement('label');motion204.style.cssText='display:block;margin:10px 0';
-const original204=document.createElement('input');original204.type='checkbox';original204.checked=localStorage.getItem('ensanoOriginal204')==='1';
-motion204.append(original204,document.createTextNode(' Menschen und Dorfbewohner: starre Originalmodelle statt beweglicher Figuren'));$('creatorPanel').append(motion204);
+const original204=document.createElement('input');original204.type='checkbox';original204.checked=true;
+motion204.remove();
 original204.onchange=()=>localStorage.setItem('ensanoOriginal204',original204.checked?'1':'0');
-const keyOld204=key202;key202=function(){if(currentRace()[0]==='human'&&!original204.checked)return null;return keyOld204();};
+const keyOld204=key202;key202=function(){return keyOld204();};
 const attachOld204=attach186;
 function humanoidGroups204(){return new Set([...bookNPC113.map(n=>n.ch?.g),...citizens74.map(c=>c.n),...walkers127.map(w=>w.g),merchant.g,trainer.g,...friends.map(c=>c.g),...sideQuests.map(q=>q.npc?.g)]);}
-attach186=function(g,key,h){if(!original204.checked&&humanoidGroups204().has(g)&&!(clips197.get(key)||[]).some(c=>/walk|run/i.test(c.name))){const a=attached186.get(g);if(a){a.mixer?.stopAllAction();g.remove(a.model);attached186.delete(g);}return;}return attachOld204(g,key,h);};
+attach186=function(g,key,h){return attachOld204(g,key,h);};
 // Use native walking and running clips according to measured world-space speed.
 const samples204=new WeakMap();const animateOld204=animate198;
 animate198=function(g,a,t){if(a.key!=='silver_dragonkin_mir4')return animateOld204(g,a,t);const pos=g.getWorldPosition(new T.Vector3());let state=samples204.get(g);if(!state||state.asset!==a){state={asset:a,pos:pos.clone(),t,speed:0};samples204.set(g,state);}const elapsed=(t-state.t)/1000;if(elapsed>=.12){const speed=pos.distanceTo(state.pos)/elapsed;state.speed=elapsed>1||speed>15?0:speed;state.pos.copy(pos);state.t=t;}const clips=clips197.get(a.key)||[];const find=r=>clips.find(c=>r.test(c.name));const clip=state.speed>2?find(/Btl_Run01/i):state.speed>.08?find(/Btl_Walk01/i):find(/Btl_Std01/i);if(clip&&clip!==a.action){if(a.action)a.mixer.clipAction(a.action).fadeOut(.18);a.mixer.clipAction(clip).reset().fadeIn(.18).play();a.action=clip;}a.mixer.update(Math.min(.1,Math.max(0,(t-a.last)/1000)));};
-note187.textContent='V20.4: Menschen und Dorfbewohner nutzen standardmäßig bewegliche Figuren. Starre Originale sind optional. Werwolf und Vampir behalten ihre Originalmodelle. Silver Dragonkin nutzt eigene Geh- und Rennanimationen.';
+note187.textContent='V20.5: Originalmodelle haben Vorrang. Statische Originale bleiben unverformt. Nicht vorhandene Volksmodelle verwenden Standardfiguren.';
+const modelStatus205=document.createElement('div');modelStatus205.style.cssText='font-size:12px;color:#e6c77e;margin:8px 0';$('creatorPanel').append(modelStatus205);
+setInterval(()=>{const key=key202();modelStatus205.textContent=key?(playerModels202.get(key)?'Originalmodell geladen: '+key:'Originalmodell wird geladen oder ist nicht erreichbar: '+key):'Für dieses Volk ist noch kein eigenes Originalmodell zugeordnet.';},500);
+
 </script>
 </body>
 </html>
